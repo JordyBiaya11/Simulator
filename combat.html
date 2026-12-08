@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Combat Infini - Anime Battle</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;overflow:hidden;background:#000;font-family:'Arial Black','Segoe UI',sans-serif}
+
+  #scene{
+    position:relative;
+    width:100vw;height:100vh;
+    overflow:hidden;
+    background:linear-gradient(180deg,#1a0a2e 0%,#3d1a5c 35%,#ff6b35 70%,#ffd23f 100%);
+  }
+
+  /* ===== CIEL / ETOILES ===== */
+  .stars{position:absolute;inset:0;opacity:.6}
+  .star{position:absolute;background:#fff;border-radius:50%;animation:twinkle 2s infinite}
+  @keyframes twinkle{0%,100%{opacity:.3}50%{opacity:1}}
+
+  /* ===== MONTAGNES ===== */
+  .mountains{
+    position:absolute;bottom:0;left:0;right:0;height:45%;
+    background:linear-gradient(180deg,transparent,#2a0a1a);
+    clip-path:polygon(0 100%,0 60%,10% 30%,20% 55%,30% 20%,45% 50%,55% 15%,70% 45%,80% 25%,90% 55%,100% 35%,100% 100%);
+  }
+
+  /* ===== SOL / ARENE ===== */
+  .ground{
+    position:absolute;bottom:0;left:0;right:0;height:28%;
+    background:linear-gradient(180deg,#4a2010,#1a0805);
+    border-top:3px solid #ff6b35;
+    box-shadow:0 -10px 40px rgba(255,107,53,.4);
+  }
+  .ground::before{
+    content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,transparent,#ffd23f,transparent);
+    animation:groundGlow 1.5s infinite;
+  }
+  @keyframes groundGlow{0%,100%{opacity:.3}50%{opacity:1}}
+
+  /* ===== CIMETIERE DE CRATERES ===== */
+  .crater{
+    position:absolute;bottom:8%;background:radial-gradient(circle,#000,#2a0a05);
+    border-radius:50%;border:2px solid #ff6b35;opacity:.7;
+  }
+
+  /* ===== PERSONNAGES ===== */
+  .fighter{
+    position:absolute;bottom:22%;
+    width:100px;height:130px;
+    transition:transform .1s;
+    z-index:10;
+  }
+  .fighter.left{left:15%}
+  .fighter.right{right:15%;transform:scaleX(-1)}
+
+  .fighter.hit{animation:hitShake .3s}
+  @keyframes hitShake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-10px) rotate(-5deg)}
+    75%{transform:translateX(10px) rotate(5deg)}
+  }
+  .fighter.left.attack{animation:attackL .25s}
+  .fighter.right.attack{animation:attackR .25s}
+  @keyframes attackL{0%,100%{transform:translateX(0)}50%{transform:translateX(60px)}}
+  @keyframes attackR{0%,100%{transform:translateX(0) scaleX(-1)}50%{transform:translateX(-60px) scaleX(-1)}}
+
+  /* Corps du personnage (style DBZ) */
+  .char{position:relative;width:100%;height:100%}
+  .head{
+    position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:38px;height:38px;border-radius:50%;
+    border:2px solid #000;
+  }
+  .hair{
+    position:absolute;top:-12px;left:50%;transform:translateX(-50%);
+    width:56px;height:40px;
+    clip-path:polygon(50% 0,65% 25%,80% 10%,90% 40%,75% 50%,95% 70%,60% 65%,50% 100%,40% 65%,5% 70%,25% 50%,10% 40%,20% 10%,35% 25%);
+  }
+  .fighter.left .hair{background:linear-gradient(180deg,#ffdd00,#ff8800)}
+  .fighter.right .hair{background:linear-gradient(180deg,#ff3333,#880000)}
+
+  .eye{position:absolute;top:14px;width:6px;height:6px;background:#000;border-radius:50%}
+  .eye.l{left:6px}.eye.r{right:6px}
+  .eye.white{background:#fff;width:8px;height:8px;top:13px;box-shadow:0 0 8px #0ff}
+
+  .body{
+    position:absolute;top:38px;left:50%;transform:translateX(-50%);
+    width:44px;height:50px;border-radius:8px;border:2px solid #000;
+  }
+  .fighter.left .body{background:linear-gradient(180deg,#ff8800,#cc4400)}
+  .fighter.right .body{background:linear-gradient(180deg,#3355ff,#112288)}
+
+  .belt{
+    position:absolute;top:78px;left:50%;transform:translateX(-50%);
+    width:46px;height:8px;background:#ffd23f;border:2px solid #000;
+    border-radius:2px;
+  }
+
+  .arm{
+    position:absolute;top:45px;width:14px;height:42px;
+    border:2px solid #000;border-radius:8px;
+  }
+  .fighter.left .arm{background:#ffb347}
+  .fighter.right .arm{background:#6688ff}
+  .arm.front{left:22px;transform-origin:top center}
+  .arm.back{left:-8px;transform-origin:top center}
+
+  .leg{
+    position:absolute;top:96px;width:16px;height:40px;
+    border:2px solid #000;border-radius:6px;
+  }
+  .fighter.left .leg{background:#cc5500}
+  .fighter.right .leg{background:#112288}
+  .leg.l{left:22px}
+  .leg.r{left:44px}
+
+  /* Aura / puissance */
+  .aura{
+    position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+    width:160px;height:200px;border-radius:50%;
+    opacity:0;pointer-events:none;
+    filter:blur(15px);
+  }
+  .fighter.left .aura{background:radial-gradient(circle,#ffdd00,#ff6600,transparent 70%)}
+  .fighter.right .aura{background:radial-gradient(circle,#00ccff,#0044ff,transparent 70%)}
+  .fighter.powered .aura{opacity:.8;animation:auraPulse .6s infinite}
+  @keyframes auraPulse{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.2)}}
+
+  /* ===== EFFETS ===== */
+  .effect{
+    position:absolute;pointer-events:none;z-index:20;
+    border-radius:50%;
+  }
+
+  /* Boule d'énergie */
+  .energy-ball{
+    width:60px;height:60px;
+    background:radial-gradient(circle,#fff,#00ccff,#0044ff);
+    box-shadow:0 0 40px #00ccff,0 0 80px #0044ff;
+    animation:energyShoot .8s linear forwards;
+  }
+  @keyframes energyShoot{
+    0%{transform:scale(0) rotate(0);opacity:1}
+    20%{transform:scale(1.3)}
+    100%{transform:scale(1.5) translateX(var(--dx)) rotate(720deg);opacity:0}
+  }
+
+  .kamehameha{
+    width:200px;height:80px;
+    background:linear-gradient(90deg,#fff,#00ccff,#0044ff,transparent);
+    border-radius:50%;
+    box-shadow:0 0 50px #00ccff;
+    animation:kame .7s linear forwards;
+  }
+  @keyframes kame{
+    0%{transform:scaleX(0);opacity:1}
+    30%{transform:scaleX(1.5)}
+    100%{transform:scaleX(2) translateX(var(--dx));opacity:0}
+  }
+
+  /* Explosion */
+  .explosion{
+    width:200px;height:200px;
+    background:radial-gradient(circle,#fff,#ffdd00,#ff3300,transparent 70%);
+    animation:explode .6s ease-out forwards;
+  }
+  @keyframes explode{
+    0%{transform:scale(0);opacity:1}
+    100%{transform:scale(3);opacity:0}
+  }
+
+  /* Slash / coup */
+  .slash{
+    width:120px;height:10px;
+    background:linear-gradient(90deg,transparent,#fff,#ffdd00,transparent);
+    box-shadow:0 0 20px #ffdd00;
+    animation:slashAnim .3s forwards;
+  }
+  @keyframes slashAnim{
+    0%{transform:scaleX(0) rotate(-20deg);opacity:1}
+    100%{transform:scaleX(2) rotate(-20deg);opacity:0}
+  }
+
+  /* Impact texte */
+  .impact-text{
+    position:absolute;font-size:40px;font-weight:900;color:#fff;
+    text-shadow:0 0 20px #ff3300,4px 4px 0 #000;
+    animation:impactAnim .6s forwards;z-index:30;
+    font-style:italic;
+  }
+  @keyframes impactAnim{
+    0%{transform:scale(0) rotate(-20deg);opacity:0}
+    40%{transform:scale(1.4) rotate(10deg);opacity:1}
+    100%{transform:scale(1) rotate(-5deg) translateY(-40px);opacity:0}
+  }
+
+  /* ===== BARRES DE VIE ===== */
+  #hud{
+    position:absolute;top:0;left:0;right:0;
+    padding:20px 30px;display:flex;justify-content:space-between;
+    z-index:50;pointer-events:none;
+  }
+  .player-hud{width:40%;max-width:450px}
+  .player-hud.right{text-align:right}
+  .player-name{
+    color:#fff;font-size:16px;font-weight:900;text-shadow:2px 2px 0 #000,0 0 10px currentColor;
+    margin-bottom:6px;letter-spacing:2px;
+  }
+  .player-hud.left .player-name{color:#ffdd00}
+  .player-hud.right .player-name{color:#00ccff}
+  .hp-bar{
+    height:22px;background:#000;border:3px solid #fff;
+    border-radius:4px;overflow:hidden;position:relative;
+    box-shadow:0 0 20px rgba(0,0,0,.8);
+  }
+  .hp-fill{
+    height:100%;width:100%;transition:width .3s;
+    background:linear-gradient(90deg,#ff0000,#ff8800,#ffff00);
+  }
+  .player-hud.right .hp-fill{
+    background:linear-gradient(270deg,#ff0000,#ff8800,#ffff00);
+    margin-left:auto;
+  }
+  .hp-text{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-size:12px;font-weight:900;text-shadow:1px 1px 2px #000;
+  }
+
+  /* ===== VS ===== */
+  #vs{
+    position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    font-size:100px;font-weight:900;color:#fff;
+    text-shadow:0 0 30px #ff3300,0 0 60px #ffdd00,6px 6px 0 #000;
+    z-index:60;animation:vsAnim 2s forwards;pointer-events:none;
+    font-style:italic;letter-spacing:10px;
+  }
+  @keyframes vsAnim{
+    0%{transform:translate(-50%,-50%) scale(0) rotate(-180deg);opacity:0}
+    30%{transform:translate(-50%,-50%) scale(1.5) rotate(0);opacity:1}
+    50%{transform:translate(-50%,-50%) scale(1) rotate(0)}
+    100%{transform:translate(-50%,-50%) scale(3);opacity:0}
+  }
+
+  /* ===== MESSAGE CENTRAL ===== */
+  #centerMsg{
+    position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);
+    font-size:50px;font-weight:900;color:#fff;z-index:55;
+    text-shadow:0 0 30px #ff3300,4px 4px 0 #000;
+    opacity:0;pointer-events:none;font-style:italic;letter-spacing:4px;
+    white-space:nowrap;
+  }
+  #centerMsg.show{animation:centerAnim 1.5s forwards}
+  @keyframes centerAnim{
+    0%{transform:translate(-50%,-50%) scale(0);opacity:0}
+    20%{transform:translate(-50%,-50%) scale(1.3);opacity:1}
+    80%{transform:translate(-50%,-50%) scale(1);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}
+  }
+
+  /* ===== VIGNETTE / DAMAGE ===== */
+  #damageFlash{
+    position:absolute;inset:0;pointer-events:none;z-index:40;
+    background:radial-gradient(circle,transparent 40%,rgba(255,0,0,.6));
+    opacity:0;transition:opacity .15s;
+  }
+  #damageFlash.on{opacity:1}
+
+  /* ===== SCANLINES ===== */
+  .scanlines{
+    position:absolute;inset:0;pointer-events:none;z-index:45;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.15) 0px,rgba(0,0,0,.15) 1px,transparent 1px,transparent 3px);
+    opacity:.4;
+  }
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <div class="stars" id="stars"></div>
+  <div class="mountains"></div>
+  <div class="ground"></div>
+
+  <!-- PERSONNAGE GAUCHE -->
+  <div class="fighter left" id="p1">
+    <div class="aura"></div>
+    <div class="char">
+      <div class="hair"></div>
+      <div class="head" style="background:#ffcc99">
+        <div class="eye l white"></div>
+        <div class="eye r white"></div>
+      </div>
+      <div class="body"></div>
+      <div class="belt"></div>
+      <div class="arm back"></div>
+      <div class="arm front"></div>
+      <div class="leg l"></div>
+      <div class="leg r"></div>
+    </div>
+  </div>
+
+  <!-- PERSONNAGE DROITE -->
+  <div class="fighter right" id="p2">
+    <div class="aura"></div>
+    <div class="char">
+      <div class="hair"></div>
+      <div class="head" style="background:#ffd6b0">
+        <div class="eye l white"></div>
+        <div class="eye r white"></div>
+      </div>
+      <div class="body"></div>
+      <div class="belt"></div>
+      <div class="arm back"></div>
+      <div class="arm front"></div>
+      <div class="leg l"></div>
+      <div class="leg r"></div>
+    </div>
+  </div>
+
+  <div id="damageFlash"></div>
+  <div class="scanlines"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="player-hud left">
+      <div class="player-name">⚡ SANGOKU</div>
+      <div class="hp-bar">
+        <div class="hp-fill" id="hp1"></div>
+        <div class="hp-text" id="hpTxt1">100%</div>
+      </div>
+    </div>
+    <div class="player-hud right">
+      <div class="player-name">VEGETA 🔥</div>
+      <div class="hp-bar">
+        <div class="hp-fill" id="hp2"></div>
+        <div class="hp-text" id="hpTxt2">100%</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="centerMsg"></div>
+  <div id="vs">VS</div>
+</div>
+
+<script>
+/* ================= SETUP ================= */
+const scene = document.getElementById('scene');
+const p1 = document.getElementById('p1');
+const p2 = document.getElementById('p2');
+const hp1El = document.getElementById('hp1');
+const hp2El = document.getElementById('hp2');
+const hpTxt1 = document.getElementById('hpTxt1');
+const hpTxt2 = document.getElementById('hpTxt2');
+const centerMsg = document.getElementById('centerMsg');
+const dmgFlash = document.getElementById('damageFlash');
+
+let hp1 = 100, hp2 = 100;
+let battleActive = false;
+
+/* ===== ETOILES ===== */
+(function makeStars(){
+  const s = document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const st = document.createElement('div');
+    st.className='star';
+    const size = Math.random()*2+1;
+    st.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*60}%;animation-delay:${Math.random()*2}s`;
+    s.appendChild(st);
+  }
+})();
+
+/* ===== CRATERES ===== */
+(function makeCraters(){
+  const ground = document.querySelector('.ground');
+  for(let i=0;i<5;i++){
+    const c = document.createElement('div');
+    c.className='crater';
+    const size = Math.random()*80+40;
+    c.style.cssText = `width:${size}px;height:${size/2}px;left:${Math.random()*90}%;bottom:${Math.random()*40}%`;
+    ground.appendChild(c);
+  }
+})();
+
+/* ================= UTILS ================= */
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const rand = (a,b) => Math.random()*(b-a)+a;
+const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+function updateHP(){
+  hp1El.style.width = hp1 + '%';
+  hp2El.style.width = hp2 + '%';
+  hpTxt1.textContent = Math.max(0,Math.round(hp1)) + '%';
+  hpTxt2.textContent = Math.max(0,Math.round(hp2)) + '%';
+}
+
+function flashDamage(){
+  dmgFlash.classList.add('on');
+  setTimeout(() => dmgFlash.classList.remove('on'), 120);
+}
+
+function showMsg(txt, color='#fff'){
+  centerMsg.textContent = txt;
+  centerMsg.style.color = color;
+  centerMsg.style.textShadow = `0 0 30px ${color},4px 4px 0 #000`;
+  centerMsg.classList.remove('show');
+  void centerMsg.offsetWidth;
+  centerMsg.classList.add('show');
+}
+
+function getCenter(el){
+  const r = el.getBoundingClientRect();
+  return {x: r.left + r.width/2, y: r.top + r.height/2};
+}
+
+/* ================= EFFETS ================= */
+function spawnEffect(cls, x, y, extra=''){
+  const e = document.createElement('div');
+  e.className = 'effect ' + cls;
+  e.style.left = x + 'px';
+  e.style.top = y + 'px';
+  e.style.transform = 'translate(-50%,-50%)';
+  if(extra) e.style.cssText += extra;
+  scene.appendChild(e);
+  setTimeout(() => e.remove(), 1200);
+}
+
+function energyBall(from, to){
+  const a = getCenter(from), b = getCenter(to);
+  const ball = document.createElement('div');
+  ball.className = 'effect energy-ball';
+  ball.style.left = a.x + 'px';
+  ball.style.top = a.y + 'px';
+  ball.style.setProperty('--dx', (b.x - a.x) + 'px');
+  ball.style.transform = 'translate(-50%,-50%)';
+  scene.appendChild(ball);
+  setTimeout(() => ball.remove(), 900);
+}
+
+function kamehameha(from, to){
+  const a = getCenter(from), b = getCenter(to);
+  const k = document.createElement('div');
+  k.className = 'effect kamehameha';
+  k.style.left = a.x + 'px';
+  k.style.top = a.y + 'px';
+  k.style.setProperty('--dx', (b.x - a.x) + 'px');
+  k.style.transform = 'translate(-50%,-50%)';
+  k.style.transformOrigin = (b.x > a.x ? 'left center' : 'right center');
+  scene.appendChild(k);
+  setTimeout(() => k.remove(), 800);
+}
+
+function explosion(x, y){
+  spawnEffect('explosion', x, y);
+}
+
+function slash(x, y){
+  spawnEffect('slash', x, y);
+}
+
+function impactText(txt, x, y, color='#fff'){
+  const t = document.createElement('div');
+  t.className = 'impact-text';
+  t.textContent = txt;
+  t.style.left = x + 'px';
+  t.style.top = y + 'px';
+  t.style.color = color;
+  t.style.transform = 'translate(-50%,-50%)';
+  t.style.textShadow = `0 0 20px ${color},4px 4px 0 #000`;
+  scene.appendChild(t);
+  setTimeout(() => t.remove(), 700);
+}
+
+/* ================= ATTAQUES ================= */
+async function attackMelee(attacker, defender, attackerIsLeft){
+  attacker.classList.add('attack');
+  await wait(120);
+  const dc = getCenter(defender);
+  slash(dc.x, dc.y);
+  damage(defender, rand(3,7));
+  impactText(pick(['POW!','BAM!','WHAM!','SMASH!','BOOM!']), dc.x, dc.y - 30, '#ffdd00');
+  defender.classList.add('hit');
+  await wait(200);
+  defender.classList.remove('hit');
+  attacker.classList.remove('attack');
+}
+
+async function attackEnergy(attacker, defender){
+  attacker.classList.add('powered');
+  await wait(300);
+  energyBall(attacker, defender);
+  await wait(350);
+  const dc = getCenter(defender);
+  explosion(dc.x, dc.y);
+  damage(defender, rand(6,12));
+  impactText('BOOM!', dc.x, dc.y - 30, '#00ccff');
+  defender.classList.add('hit');
+  await wait(250);
+  defender.classList.remove('hit');
+  attacker.classList.remove('powered');
+}
+
+async function attackKame(attacker, defender, isKame){
+  attacker.classList.add('powered');
+  showMsg(isKame ? 'KA-ME-HA-ME-HA!' : 'FINAL FLASH!', isKame ? '#00ccff' : '#ff3300');
+  await wait(600);
+  kamehameha(attacker, defender);
+  await wait(300);
+  const dc = getCenter(defender);
+  explosion(dc.x, dc.y);
+  explosion(dc.x - 30, dc.y + 20);
+  explosion(dc.x + 30, dc.y - 20);
+  damage(defender, rand(12,20));
+  flashDamage();
+  impactText('K.O.!', dc.x, dc.y - 40, '#ff3300');
+  defender.classList.add('hit');
+  await wait(400);
+  defender.classList.remove('hit');
+  attacker.classList.remove('powered');
+}
+
+async function teleportAttack(attacker, defender){
+  // disparition
+  attacker.style.opacity = '0';
+  await wait(150);
+  const dc = getCenter(defender);
+  const ac = getCenter(attacker);
+  attacker.style.transition = 'none';
+  attacker.style.left = (dc.x - (attacker===p1?150:-150)) + 'px';
+  attacker.style.bottom = 'auto';
+  attacker.style.top = dc.y - 60 + 'px';
+  attacker.style.opacity = '1';
+  await wait(150);
+  slash(dc.x, dc.y);
+  damage(defender, rand(4,8));
+  impactText('ZAP!', dc.x, dc.y - 30, '#ff00ff');
+  defender.classList.add('hit');
+  await wait(200);
+  defender.classList.remove('hit');
+  // retour
+  attacker.style.left = '';
+  attacker.style.top = '';
+  attacker.style.bottom = '22%';
+}
+
+function damage(target, amount){
+  if(target === p1) hp1 = Math.max(0, hp1 - amount);
+  else hp2 = Math.max(0, hp2 - amount);
+  updateHP();
+  flashDamage();
+}
+
+/* ================= BOUCLE DE COMBAT ================= */
+async function battleLoop(){
+  if(battleActive) return;
+  battleActive = true;
+
+  // Reset
+  hp1 = 100; hp2 = 100;
+  updateHP();
+  p1.style.opacity = '1';
+  p2.style.opacity = '1';
+  p1.style.top = '';
+  p2.style.top = '';
+  p1.style.left = '';
+  p2.style.left = '';
+  p1.style.bottom = '22%';
+  p2.style.bottom = '22%';
+
+  showMsg('FIGHT!', '#ffdd00');
+  await wait(1500);
+
+  let round = 0;
+  while(hp1 > 0 && hp2 > 0){
+    round++;
+    const attacker = Math.random() < 0.5 ? p1 : p2;
+    const defender = attacker === p1 ? p2 : p1;
+    const type = pick(['melee','melee','energy','kame','teleport']);
+
+    if(type === 'melee'){
+      await attackMelee(attacker, defender, attacker === p1);
+    } else if(type === 'energy'){
+      await attackEnergy(attacker, defender);
+    } else if(type === 'kame'){
+      await attackKame(attacker, defender, attacker === p1);
+    } else if(type === 'teleport'){
+      await teleportAttack(attacker, defender);
+    }
+
+    await wait(rand(300, 700));
+
+    // Si un perso meurt
+    if(hp1 <= 0 || hp2 <= 0) break;
+  }
+
+  // Fin du combat
+  const winner = hp1 > 0 ? 'SANGOKU' : 'VEGETA';
+  const winnerColor = hp1 > 0 ? '#ffdd00' : '#00ccff';
+  showMsg(winner + ' WINS!', winnerColor);
+
+  // Animation de victoire
+  const loser = hp1 > 0 ? p2 : p1;
+  loser.style.transition = 'transform 1s, opacity 1s';
+  loser.style.transform = (loser===p1?'':'scaleX(-1) ') + 'rotate(90deg) translateY(100px)';
+  loser.style.opacity = '.3';
+
+  await wait(3500);
+
+  // Reset et relance (infini)
+  loser.style.transition = 'none';
+  loser.style.transform = loser===p1?'':'scaleX(-1)';
+  loser.style.opacity = '1';
+  battleActive = false;
+  battleLoop();
+}
+
+/* ================= LANCEMENT ================= */
+setTimeout(() => {
+  document.getElementById('vs').style.display = 'none';
+  battleLoop();
+}, 2000);
+
+// petite ambiance : changement de teinte du ciel
+let hue = 0;
+setInterval(() => {
+  hue = (hue + 0.5) % 360;
+  document.querySelector('.ground').style.boxShadow = `0 -10px 40px hsla(${hue},100%,50%,.4)`;
+}, 100);
+</script>
+</body>
+</html>

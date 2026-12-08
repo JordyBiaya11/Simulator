@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulator - JordyBiaya11</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    min-height:100vh;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#0b0e11 0%,#1a0a2e 50%,#3d1a5c 100%);
+    font-family:'Segoe UI',system-ui,sans-serif;color:#e6edf3;
+    padding:20px;
+  }
+  h1{font-size:2.5rem;margin-bottom:10px;letter-spacing:2px;
+    background:linear-gradient(90deg,#f0b90b,#ff6b35,#00ccff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  p.sub{color:#8b98a5;margin-bottom:50px;font-size:1rem}
+  .grid{display:flex;gap:30px;flex-wrap:wrap;justify-content:center;max-width:900px}
+  .card{
+    display:block;width:320px;padding:40px 30px;border-radius:16px;
+    text-decoration:none;color:#fff;text-align:center;
+    border:1px solid rgba(255,255,255,.1);
+    transition:transform .2s,box-shadow .2s;position:relative;overflow:hidden;
+  }
+  .card:hover{transform:translateY(-8px)}
+  .card-trading{background:linear-gradient(135deg,#141920,#1a212b);box-shadow:0 10px 30px rgba(240,185,11,.2)}
+  .card-trading:hover{box-shadow:0 15px 50px rgba(240,185,11,.4)}
+  .card-combat{background:linear-gradient(135deg,#2a0a1a,#3d1a5c);box-shadow:0 10px 30px rgba(255,107,53,.2)}
+  .card-combat:hover{box-shadow:0 15px 50px rgba(255,107,53,.4)}
+  .icon{font-size:3.5rem;margin-bottom:15px;display:block}
+  .card h2{font-size:1.5rem;margin-bottom:10px;letter-spacing:1px}
+  .card p{color:#aaa;font-size:.9rem;line-height:1.5}
+  .card-trading h2{color:#f0b90b}
+  .card-combat h2{color:#ff6b35}
+  footer{margin-top:60px;color:#555;font-size:.85rem}
+  footer a{color:#f0b90b;text-decoration:none}
+</style>
+</head>
+<body>
+  <h1>⚡ SIMULATOR</h1>
+  <p class="sub">Choisis une simulation par JordyBiaya11</p>
+
+  <div class="grid">
+    <a href="trading.html" class="card card-trading">
+      <span class="icon">📈</span>
+      <h2>TRADING</h2>
+      <p>Graphique en temps réel, carnet d'ordres, portefeuille et P&L. Simulateur de trading complet.</p>
+    </a>
+
+    <a href="combat.html" class="card card-combat">
+      <span class="icon">⚔️</span>
+      <h2>COMBAT INFINI</h2>
+      <p>Duel animé style Dragon Ball Z / Naruto. Attaques, énergie, Kamehameha en boucle infinie.</p>
+    </a>
+  </div>
+
+  <footer>© 2026 <a href="https://github.com/JordyBiaya11">JordyBiaya11</a> — Simulator</footer>
+</body>
+</html>

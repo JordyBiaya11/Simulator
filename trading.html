@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulation Trading</title>
+<style>
+  :root{
+    --bg:#0b0e11;
+    --panel:#141920;
+    --panel2:#1a212b;
+    --border:#2a3441;
+    --text:#e6edf3;
+    --muted:#8b98a5;
+    --green:#16c784;
+    --red:#ea3943;
+    --accent:#f0b90b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    height:100vh;
+    overflow:hidden;
+    display:flex;
+    flex-direction:column;
+    font-size:13px;
+  }
+  /* ---------- HEADER ---------- */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:10px 16px;
+    background:var(--panel);
+    border-bottom:1px solid var(--border);
+    flex-shrink:0;
+  }
+  .logo{font-weight:700;font-size:16px;letter-spacing:.5px}
+  .logo span{color:var(--accent)}
+  .ticker{
+    display:flex;gap:24px;align-items:center;
+  }
+  .ticker-item{display:flex;flex-direction:column;line-height:1.2}
+  .ticker-item .sym{color:var(--muted);font-size:11px}
+  .ticker-item .val{font-weight:600;font-variant-numeric:tabular-nums}
+  .up{color:var(--green)}
+  .down{color:var(--red)}
+  .balance{
+    display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;
+  }
+  .balance .lbl{color:var(--muted);font-size:11px}
+  .balance .amt{font-weight:700;font-size:15px;color:var(--accent);font-variant-numeric:tabular-nums}
+
+  /* ---------- LAYOUT ---------- */
+  main{
+    flex:1;
+    display:grid;
+    grid-template-columns: 1fr 300px;
+    grid-template-rows: 1fr 220px;
+    gap:1px;
+    background:var(--border);
+    min-height:0;
+  }
+  .panel{
+    background:var(--panel);
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    min-width:0;
+  }
+  .panel-header{
+    padding:8px 12px;
+    border-bottom:1px solid var(--border);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    background:var(--panel2);
+    flex-shrink:0;
+  }
+  .panel-header h2{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .panel-body{flex:1;overflow:auto;min-height:0}
+
+  /* ---------- CHART ---------- */
+  #chartWrap{position:relative;flex:1;min-height:0}
+  canvas{display:block;width:100%;height:100%}
+  .chart-info{
+    position:absolute;top:8px;left:12px;pointer-events:none;
+  }
+  .chart-info .price{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .chart-info .chg{font-size:12px;font-weight:600}
+
+  /* ---------- ORDER BOOK ---------- */
+  .book{display:flex;flex-direction:column;height:100%;font-variant-numeric:tabular-nums}
+  .book-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    padding:3px 12px;
+    font-size:11.5px;
+    position:relative;
+  }
+  .book-row .bg{
+    position:absolute;top:0;bottom:0;right:0;
+    z-index:0;
+  }
+  .book-row span{position:relative;z-index:1;text-align:right}
+  .book-row span:first-child{text-align:left}
+  .book-head{
+    color:var(--muted);font-size:10px;text-transform:uppercase;
+    border-bottom:1px solid var(--border);padding-bottom:5px;margin-bottom:2px;
+  }
+  .book-head span{color:var(--muted)!important}
+  .spread-row{
+    padding:6px 12px;
+    display:flex;
+    justify-content:space-between;
+    border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);
+    background:var(--panel2);
+    font-weight:600;
+  }
+
+  /* ---------- ORDER FORM ---------- */
+  #tradePanel{padding:12px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tab{
+    flex:1;padding:8px;border:none;border-radius:6px;
+    background:var(--panel2);color:var(--muted);cursor:pointer;
+    font-weight:600;font-size:12px;transition:.15s;
+  }
+  .tab.active-buy{background:var(--green);color:#fff}
+  .tab.active-sell{background:var(--red);color:#fff}
+  .field{margin-bottom:10px}
+  .field label{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}
+  .field input{
+    width:100%;padding:9px 10px;border-radius:6px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:13px;
+    font-variant-numeric:tabular-nums;outline:none;
+  }
+  .field input:focus{border-color:var(--accent)}
+  .input-suffix{position:relative}
+  .input-suffix .suf{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:11px}
+  .qty-btns{display:flex;gap:6px;margin-top:6px}
+  .qty-btns button{
+    flex:1;padding:5px;font-size:11px;border-radius:5px;
+    border:1px solid var(--border);background:var(--panel2);
+    color:var(--muted);cursor:pointer;
+  }
+  .qty-btns button:hover{border-color:var(--accent);color:var(--text)}
+  .btn-submit{
+    width:100%;padding:12px;border:none;border-radius:6px;
+    font-weight:700;font-size:14px;cursor:pointer;color:#fff;
+    transition:.15s;margin-top:6px;
+  }
+  .btn-buy{background:var(--green)}
+  .btn-buy:hover{filter:brightness(1.1)}
+  .btn-sell{background:var(--red)}
+  .btn-sell:hover{filter:brightness(1.1)}
+
+  /* ---------- BOTTOM TABS ---------- */
+  .bottom-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--panel2);flex-shrink:0}
+  .btab{
+    padding:9px 18px;background:none;border:none;color:var(--muted);
+    cursor:pointer;font-size:12px;font-weight:600;border-bottom:2px solid transparent;
+  }
+  .btab.active{color:var(--text);border-bottom-color:var(--accent)}
+
+  /* ---------- TABLES ---------- */
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th{
+    text-align:right;padding:7px 12px;color:var(--muted);font-size:10.5px;
+    text-transform:uppercase;font-weight:600;border-bottom:1px solid var(--border);
+    position:sticky;top:0;background:var(--panel);
+  }
+  th:first-child,td:first-child{text-align:left}
+  td{padding:6px 12px;font-size:12px;border-bottom:1px solid rgba(42,52,65,.4)}
+  tr:hover td{background:rgba(255,255,255,.02)}
+  .empty{color:var(--muted);text-align:center;padding:24px;font-style:italic}
+
+  /* ---------- PORTFOLIO ---------- */
+  .pf-summary{
+    display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+    background:var(--border);border-bottom:1px solid var(--border);
+  }
+  .pf-cell{background:var(--panel);padding:10px 14px}
+  .pf-cell .l{color:var(--muted);font-size:10.5px;text-transform:uppercase;margin-bottom:3px}
+  .pf-cell .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+    background:var(--panel2);border:1px solid var(--border);border-left:3px solid var(--green);
+    padding:12px 20px;border-radius:8px;font-size:13px;font-weight:600;
+    opacity:0;transition:.3s;pointer-events:none;z-index:99;
+    box-shadow:0 8px 30px rgba(0,0,0,.5);
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{border-left-color:var(--red)}
+
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">KRATOS<span>TRADE</span></div>
+  <div class="ticker" id="ticker"></div>
+  <div class="balance">
+    <div class="lbl">Solde disponible</div>
+    <div class="amt" id="balance">10 000,00 $</div>
+  </div>
+</header>
+
+<main>
+  <!-- CHART -->
+  <section class="panel" id="chartPanel">
+    <div class="panel-header">
+      <h2 id="chartTitle">BTC / USD</h2>
+      <h2 id="chartRange" style="color:var(--accent)">1s</h2>
+    </div>
+    <div id="chartWrap">
+      <canvas id="chart"></canvas>
+      <div class="chart-info">
+        <div class="price" id="bigPrice">—</div>
+        <div class="chg" id="bigChg">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ORDER BOOK + FORM -->
+  <section class="panel">
+    <div class="panel-header"><h2>Carnet d'ordres</h2></div>
+    <div class="panel-body">
+      <div class="book" id="book"></div>
+    </div>
+    <div style="border-top:1px solid var(--border)">
+      <div id="tradePanel">
+        <div class="tabs">
+          <button class="tab active-buy" id="tabBuy">ACHAT</button>
+          <button class="tab" id="tabSell">VENTE</button>
+        </div>
+        <div class="field">
+          <label>Prix (USD)</label>
+          <div class="input-suffix">
+            <input type="number" id="inpPrice" step="0.01">
+            <span class="suf">USD</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Quantité</label>
+          <div class="input-suffix">
+            <input type="number" id="inpQty" step="0.0001" value="0.01">
+            <span class="suf" id="qtySuf">BTC</span>
+          </div>
+          <div class="qty-btns">
+            <button data-pct="0.25">25%</button>
+            <button data-pct="0.5">50%</button>
+            <button data-pct="0.75">75%</button>
+            <button data-pct="1">100%</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Total estimé</label>
+          <input type="text" id="inpTotal" readonly style="color:var(--accent)">
+        </div>
+        <button class="btn-submit btn-buy" id="btnSubmit">Acheter BTC</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM: POSITIONS / ORDERS / HISTORY -->
+  <section class="panel" style="grid-column:1/3">
+    <div class="bottom-tabs">
+      <button class="btab active" data-tab="positions">Positions</button>
+      <button class="btab" data-tab="orders">Ordres ouverts</button>
+      <button class="btab" data-tab="history">Historique</button>
+    </div>
+    <div class="panel-body" style="flex:1">
+      <!-- PORTFOLIO SUMMARY -->
+      <div class="pf-summary" id="pfSummary"></div>
+      <div id="tabContent"></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =================== STATE =================== */
+const state = {
+  balance: 10000,
+  price: 43250.00,
+  prevPrice: 43250.00,
+  openPrice: 43250.00,
+  positions: [],   // {id, side, qty, entry, symbol}
+  orders: [],      // pending limit orders
+  history: [],     // filled trades
+  side: 'buy',
+  tab: 'positions',
+  nextId: 1,
+  candles: [],     // {o,h,l,c}
+  candleTimer: 0,
+  currentCandle: null,
+};
+
+const SYMBOL = 'BTC';
+const CANDLE_MS = 1000;      // 1 seconde par bougie
+const CANDLE_COUNT = 120;
+
+/* =================== DOM =================== */
+const $ = id => document.getElementById(id);
+const canvas = $('chart');
+const ctx = canvas.getContext('2d');
+
+/* =================== UTILS =================== */
+const fmt = (n, d=2) => n.toLocaleString('fr-FR', {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtQty = n => n.toLocaleString('fr-FR', {minimumFractionDigits:4, maximumFractionDigits:4});
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+
+function toast(msg, err=false){
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(t._to);
+  t._to = setTimeout(() => t.className = 'toast' + (err?' err':''), 2600);
+}
+
+/* =================== PRICE ENGINE =================== */
+function tickPrice(){
+  const vol = 0.0018;
+  const drift = (Math.random() - 0.5) * 2;
+  const change = state.price * vol * drift;
+  state.prevPrice = state.price;
+  state.price = Math.max(1000, state.price + change);
+  state.price = Math.round(state.price * 100) / 100;
+
+  // candle building
+  state.candleTimer += 250;
+  if(!state.currentCandle){
+    state.currentCandle = {o:state.price, h:state.price, l:state.price, c:state.price};
+  }
+  const cd = state.currentCandle;
+  cd.c = state.price;
+  cd.h = Math.max(cd.h, state.price);
+  cd.l = Math.min(cd.l, state.price);
+  if(state.candleTimer >= CANDLE_MS){
+    state.candles.push(cd);
+    if(state.candles.length > CANDLE_COUNT) state.candles.shift();
+    state.currentCandle = {o:state.price, h:state.price, l:state.price, c:state.price};
+    state.candleTimer = 0;
+  }
+
+  checkLimitOrders();
+  renderTicker();
+  renderBook();
+  renderHeader();
+  updateChartInfo();
+}
+
+/* =================== LIMIT ORDERS CHECK =================== */
+function checkLimitOrders(){
+  for(let i = state.orders.length - 1; i >= 0; i--){
+    const o = state.orders[i];
+    const hit = o.side === 'buy' ? state.price <= o.price : state.price >= o.price;
+    if(hit){
+      executeTrade(o.side, o.qty, o.price, true);
+      state.orders.splice(i, 1);
+      renderTab();
+    }
+  }
+}
+
+/* =================== TRADING =================== */
+function executeTrade(side, qty, price, fromLimit=false){
+  const cost = qty * price;
+
+  if(side === 'buy'){
+    if(cost > state.balance){
+      if(!fromLimit) toast('Solde insuffisant', true);
+      return false;
+    }
+    state.balance -= cost;
+    // merge or add position
+    addPosition('long', qty, price);
+  } else {
+    // selling: reduce long position or open short (simple: allow short)
+    const pos = state.positions.find(p => p.side === 'long');
+    if(pos){
+      const reduce = Math.min(pos.qty, qty);
+      pos.qty -= reduce;
+      // realized pnl
+      const pnl = (price - pos.entry) * reduce;
+      state.balance += reduce * price + pnl;
+      if(pos.qty <= 0.0000001) state.positions = state.positions.filter(p => p !== pos);
+      const remain = qty - reduce;
+      if(remain > 0.0000001){
+        addPosition('short', remain, price);
+        state.balance += remain * price;
+      }
+    } else {
+      addPosition('short', qty, price);
+      state.balance += cost;
+    }
+  }
+
+  state.history.unshift({
+    id: state.nextId++,
+    side, qty, price,
+    time: new Date(),
+    symbol: SYMBOL
+  });
+  if(state.history.length > 100) state.history.pop();
+
+  renderAll();
+  toast(`${side === 'buy' ? 'Achat' : 'Vente'} de ${fmtQty(qty)} ${SYMBOL} à ${fmt(price)} $`);
+  return true;
+}
+
+function addPosition(side, qty, price){
+  const existing = state.positions.find(p => p.side === side);
+  if(existing){
+    const totalQty = existing.qty + qty;
+    existing.entry = (existing.entry * existing.qty + price * qty) / totalQty;
+    existing.qty = totalQty;
+  } else {
+    state.positions.push({id: state.nextId++, side, qty, entry: price, symbol: SYMBOL});
+  }
+}
+
+/* =================== RENDER HEADER =================== */
+function renderHeader(){
+  $('balance').textContent = fmt(state.balance) + ' $';
+  const chg = state.price - state.openPrice;
+  const pct = (chg / state.openPrice) * 100;
+  const el = $('bigChg');
+  el.textContent = `${chg >= 0 ? '+' : ''}${fmt(chg)} $ (${chg >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+  el.className = 'chg ' + (chg >= 0 ? 'up' : 'down');
+}
+
+function updateChartInfo(){
+  $('bigPrice').textContent = fmt(state.price) + ' $';
+  const chg = state.price - state.openPrice;
+  const pct = (chg / state.openPrice) * 100;
+  const el = $('bigChg');
+  el.textContent = `${chg >= 0 ? '+' : ''}${fmt(chg)} $ (${chg >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+  el.className = 'chg ' + (chg >= 0 ? 'up' : 'down');
+}
+
+/* =================== RENDER TICKER =================== */
+function renderTicker(){
+  const up = state.price >= state.prevPrice;
+  $('ticker').innerHTML = `
+    <div class="ticker-item">
+      <span class="sym">BTC/USD</span>
+      <span class="val ${up ? 'up' : 'down'}">${fmt(state.price)} $</span>
+    </div>
+    <div class="ticker-item">
+      <span class="sym">24h</span>
+      <span class="val ${up ? 'up' : 'down'}">${up ? '+' : '-'}${fmt(Math.abs(state.price - state.openPrice))} $</span>
+    </div>
+  `;
+}
+
+/* =================== ORDER BOOK =================== */
+function renderBook(){
+  const el = $('book');
+  const mid = state.price;
+  const spread = 0.5;
+  let html = `<div class="book-row book-head"><span>Prix (USD)</span><span>Quantité</span><span>Total</span></div>`;
+
+  // asks (sell) - 8 levels
+  for(let i = 8; i >= 1; i--){
+    const p = mid + spread * i + Math.random() * 0.3;
+    const q = (Math.random() * 0.8 + 0.05);
+    const w = clamp(q / 1.2 * 100, 5, 100);
+    html += `<div class="book-row">
+      <span class="down">${fmt(p)}</span>
+      <span>${q.toFixed(4)}</span>
+      <span>${fmt(p*q)}</span>
+      <div class="bg" style="width:${w}%;background:rgba(234,57,67,.12)"></div>
+    </div>`;
+  }
+  html += `<div class="spread-row"><span>Spread</span><span style="color:var(--accent)">${fmt(spread)} $</span></div>`;
+
+  // bids (buy) - 8 levels
+  for(let i = 1; i <= 8; i++){
+    const p = mid - spread * i - Math.random() * 0.3;
+    const q = (Math.random() * 0.8 + 0.05);
+    const w = clamp(q / 1.2 * 100, 5, 100);
+    html += `<div class="book-row">
+      <span class="up">${fmt(p)}</span>
+      <span>${q.toFixed(4)}</span>
+      <span>${fmt(p*q)}</span>
+      <div class="bg" style="width:${w}%;background:rgba(22,199,132,.12)"></div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+/* =================== CHART =================== */
+function resizeCanvas(){
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = rect.height + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawChart();
+}
+
+function drawChart(){
+  const w = canvas.width / (window.devicePixelRatio || 1);
+  const h = canvas.height / (window.devicePixelRatio || 1);
+  ctx.clearRect(0, 0, w, h);
+
+  const candles = [...state.candles];
+  if(state.currentCandle) candles.push(state.currentCandle);
+  if(candles.length < 2) return;
+
+  const padR = 70, padL = 10, padT = 60, padB = 24;
+  const chartW = w - padR - padL;
+  const chartH = h - padT - padB;
+
+  let hi = -Infinity, lo = Infinity;
+  candles.forEach(c => { hi = Math.max(hi, c.h); lo = Math.min(lo, c.l); });
+  const range = hi - lo || 1;
+  hi += range * 0.08;
+  lo -= range * 0.08;
+  const rng = hi - lo;
+
+  const x = i => padL + (i / (candles.length - 1)) * chartW;
+  const y = p => padT + (1 - (p - lo) / rng) * chartH;
+
+  // grid
+  ctx.strokeStyle = 'rgba(42,52,65,.6)';
+  ctx.lineWidth = 1;
+  ctx.font = '10px sans-serif';
+  ctx.fillStyle = '#8b98a5';
+  ctx.textAlign = 'left';
+  const gridLines = 5;
+  for(let i = 0; i <= gridLines; i++){
+    const gy = padT + (i / gridLines) * chartH;
+    ctx.beginPath();
+    ctx.moveTo(padL, gy);
+    ctx.lineTo(padL + chartW, gy);
+    ctx.stroke();
+    const price = hi - (i / gridLines) * rng;
+    ctx.fillText(fmt(price), padL + chartW + 6, gy + 3);
+  }
+
+  // candles
+  const cw = Math.max(1, (chartW / candles.length) * 0.65);
+  candles.forEach((c, i) => {
+    const cx = x(i);
+    const up = c.c >= c.o;
+    ctx.strokeStyle = up ? '#16c784' : '#ea3943';
+    ctx.fillStyle = up ? '#16c784' : '#ea3943';
+    // wick
+    ctx.beginPath();
+    ctx.moveTo(cx, y(c.h));
+    ctx.lineTo(cx, y(c.l));
+    ctx.stroke();
+    // body
+    const yo = y(c.o), yc = y(c.c);
+    const top = Math.min(yo, yc);
+    const bh = Math.max(1, Math.abs(yo - yc));
+    ctx.fillRect(cx - cw/2, top, cw, bh);
+  });
+
+  // current price line
+  const cy = y(state.price);
+  ctx.strokeStyle = 'rgba(240,185,11,.6)';
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  ctx.moveTo(padL, cy);
+  ctx.lineTo(padL + chartW, cy);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // price tag
+  ctx.fillStyle = '#f0b90b';
+  ctx.fillRect(padL + chartW + 2, cy - 9, padR - 4, 18);
+  ctx.fillStyle = '#000';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.fillText(fmt(state.price), padL + chartW + 6, cy + 3);
+}
+
+/* =================== TAB CONTENT =================== */
+function renderAll(){
+  renderHeader();
+  renderTicker();
+  renderBook();
+  renderTab();
+  renderPortfolioSummary();
+  updateTotal();
+}
+
+function renderPortfolioSummary(){
+  const posValue = state.positions.reduce((s, p) => s + p.qty * state.price, 0);
+  let unrealized = 0;
+  state.positions.forEach(p => {
+    const diff = p.side === 'long' ? state.price - p.entry : p.entry - state.price;
+    unrealized += diff * p.qty;
+  });
+  const equity = state.balance + posValue;
+  $('pfSummary').innerHTML = `
+    <div class="pf-cell"><div class="l">Solde</div><div class="v">${fmt(state.balance)} $</div></div>
+    <div class="pf-cell"><div class="l">Valeur positions</div><div class="v">${fmt(posValue)} $</div></div>
+    <div class="pf-cell"><div class="l">P&L latent</div><div class="v ${unrealized>=0?'up':'down'}">${unrealized>=0?'+':''}${fmt(unrealized)} $</div></div>
+    <div class="pf-cell"><div class="l">Équité totale</div><div class="v">${fmt(equity)} $</div></div>
+  `;
+}
+
+function renderTab(){
+  const c = $('tabContent');
+  if(state.tab === 'positions') return renderPositions(c);
+  if(state.tab === 'orders') return renderOrders(c);
+  if(state.tab === 'history') return renderHistory(c);
+}
+
+function renderPositions(el){
+  if(state.positions.length === 0){
+    el.innerHTML = `<div class="empty">Aucune position ouverte</div>`;
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>Actif</th><th>Sens</th><th>Quantité</th><th>Prix entrée</th><th>Prix actuel</th><th>P&L</th><th></th>
+  </tr></thead><tbody>`;
+  state.positions.forEach(p => {
+    const diff = p.side === 'long' ? state.price - p.entry : p.entry - state.price;
+    const pnl = diff * p.qty;
+    html += `<tr>
+      <td>${SYMBOL}/USD</td>
+      <td class="${p.side==='long'?'up':'down'}">${p.side==='long'?'Long':'Short'}</td>
+      <td>${fmtQty(p.qty)}</td>
+      <td>${fmt(p.entry)}</td>
+      <td>${fmt(state.price)}</td>
+      <td class="${pnl>=0?'up':'down'}">${pnl>=0?'+':''}${fmt(pnl)} $</td>
+      <td><button class="tab" style="padding:4px 10px;font-size:11px" onclick="closePosition(${p.id})">Fermer</button></td>
+    </tr>`;
+  });
+  el.innerHTML = html + '</tbody></table>';
+}
+
+function renderOrders(el){
+  if(state.orders.length === 0){
+    el.innerHTML = `<div class="empty">Aucun ordre limit en attente</div>`;
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>Actif</th><th>Sens</th><th>Quantité</th><th>Prix limit</th><th>Date</th><th></th>
+  </tr></thead><tbody>`;
+  state.orders.forEach(o => {
+    html += `<tr>
+      <td>${SYMBOL}/USD</td>
+      <td class="${o.side==='buy'?'up':'down'}">${o.side==='buy'?'Achat':'Vente'}</td>
+      <td>${fmtQty(o.qty)}</td>
+      <td>${fmt(o.price)}</td>
+      <td>${o.time.toLocaleTimeString('fr-FR')}</td>
+      <td><button class="tab" style="padding:4px 10px;font-size:11px" onclick="cancelOrder(${o.id})">Annuler</button></td>
+    </tr>`;
+  });
+  el.innerHTML = html + '</tbody></table>';
+}
+
+function renderHistory(el){
+  if(state.history.length === 0){
+    el.innerHTML = `<div class="empty">Aucun trade exécuté</div>`;
+    return;
+  }
+  let html = `<table><thead><tr>
+    <th>Heure</th><th>Actif</th><th>Sens</th><th>Quantité</th><th>Prix</th><th>Total</th>
+  </tr></thead><tbody>`;
+  state.history.forEach(h => {
+    html += `<tr>
+      <td>${h.time.toLocaleTimeString('fr-FR')}</td>
+      <td>${SYMBOL}/USD</td>
+      <td class="${h.side==='buy'?'up':'down'}">${h.side==='buy'?'Achat':'Vente'}</td>
+      <td>${fmtQty(h.qty)}</td>
+      <td>${fmt(h.price)}</td>
+      <td>${fmt(h.qty*h.price)} $</td>
+    </tr>`;
+  });
+  el.innerHTML = html + '</tbody></table>';
+}
+
+/* =================== GLOBAL ACTIONS =================== */
+window.closePosition = function(id){
+  const p = state.positions.find(x => x.id === id);
+  if(!p) return;
+  const side = p.side === 'long' ? 'sell' : 'buy';
+  executeTrade(side, p.qty, state.price);
+};
+
+window.cancelOrder = function(id){
+  state.orders = state.orders.filter(o => o.id !== id);
+  renderTab();
+  toast('Ordre annulé');
+};
+
+/* =================== FORM =================== */
+function updateTotal(){
+  const price = parseFloat($('inpPrice').value) || state.price;
+  const qty = parseFloat($('inpQty').value) || 0;
+  $('inpTotal').value = fmt(price * qty) + ' $';
+}
+$('inpPrice').addEventListener('input', updateTotal);
+$('inpQty').addEventListener('input', updateTotal);
+
+$('tabBuy').addEventListener('click', () => setSide('buy'));
+$('tabSell').addEventListener('click', () => setSide('sell'));
+
+function setSide(s){
+  state.side = s;
+  $('tabBuy').className = 'tab' + (s==='buy'?' active-buy':'');
+  $('tabSell').className = 'tab' + (s==='sell'?' active-sell':'');
+  $('btnSubmit').className = 'btn-submit ' + (s==='buy'?'btn-buy':'btn-sell');
+  $('btnSubmit').textContent = (s==='buy'?'Acheter':'Vendre') + ' ' + SYMBOL;
+}
+
+$('btnSubmit').addEventListener('click', () => {
+  const price = parseFloat($('inpPrice').value);
+  const qty = parseFloat($('inpQty').value);
+  if(!price || price <= 0) return toast('Prix invalide', true);
+  if(!qty || qty <= 0) return toast('Quantité invalide', true);
+
+  // Si le prix est très proche du marché => exécution immédiate (market)
+  const market = Math.abs(price - state.price) / state.price < 0.001;
+  if(market){
+    executeTrade(state.side, qty, state.price);
+  } else {
+    // ordre limit
+    if(state.side === 'buy' && price * qty > state.balance){
+      return toast('Solde insuffisant pour cet ordre limit', true);
+    }
+    state.orders.push({
+      id: state.nextId++,
+      side: state.side,
+      qty, price,
+      time: new Date()
+    });
+    renderTab();
+    toast('Ordre limit placé');
+  }
+});
+
+document.querySelectorAll('.qty-btns button').forEach(b => {
+  b.addEventListener('click', () => {
+    const pct = parseFloat(b.dataset.pct);
+    const price = parseFloat($('inpPrice').value) || state.price;
+    let maxQty;
+    if(state.side === 'buy'){
+      maxQty = state.balance / price;
+    } else {
+      const pos = state.positions.find(p => p.side === 'long');
+      maxQty = pos ? pos.qty : 0;
+    }
+    $('inpQty').value = (maxQty * pct).toFixed(4);
+    updateTotal();
+  });
+});
+
+document.querySelectorAll('.btab').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.btab').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.tab = b.dataset.tab;
+    renderTab();
+  });
+});
+
+/* =================== INIT =================== */
+function init(){
+  // seed candles
+  let p = state.price;
+  for(let i = 0; i < 60; i++){
+    const o = p;
+    const c = p + (Math.random() - 0.5) * p * 0.004;
+    const h = Math.max(o, c) + Math.random() * p * 0.001;
+    const l = Math.min(o, c) - Math.random() * p * 0.001;
+    state.candles.push({o, h, l, c});
+    p = c;
+  }
+  state.price = p;
+  state.openPrice = state.candles[0].o;
+  state.currentCandle = {o: p, h: p, l: p, c: p};
+
+  $('inpPrice').value = state.price.toFixed(2);
+  setSide('buy');
+  renderAll();
+
+  setInterval(tickPrice, 250);
+  setInterval(() => {
+    if(!parseFloat($('inpPrice').value) || Math.abs(parseFloat($('inpPrice').value) - state.price) / state.price > 0.01){
+      $('inpPrice').value = state.price.toFixed(2);
+    }
+    updateTotal();
+    renderPortfolioSummary();
+    renderTab();
+    drawChart();
+  }, 500);
+  setInterval(drawChart, 400);
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+}
+
+init();
+</script>
+</body>
+</html>
